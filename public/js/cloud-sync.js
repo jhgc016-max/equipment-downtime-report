@@ -58,9 +58,17 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }));
     a.download = name + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  function connectionError(error){
+    const code=String(error?.code||''),message=String(error?.message||'');
+    if(/fetch|network|load failed|ENOTFOUND/i.test(message))return new Error('클라우드 서버에 연결할 수 없습니다. 인터넷 연결과 Supabase 프로젝트의 실행 상태(일시중지 여부) 및 프로젝트 주소를 확인하세요.');
+    if(code==='PGRST301'||/JWT|API key/i.test(message))return new Error('클라우드 인증 설정을 확인해야 합니다. 관리자에게 문의하세요.');
+    if(code==='42P01'||code==='PGRST205')return new Error('클라우드 자료 테이블이 없습니다. Supabase 동기화 설정을 확인하세요.');
+    return new Error('클라우드 자료를 불러오지 못했습니다. 연결 및 자료 접근 권한을 확인하세요.');
+  }
   async function readShared() {
+    if(!client)throw new Error('클라우드 연결이 준비되지 않았습니다. 페이지를 새로고침한 뒤 다시 시도하세요.');
     const {data,error}=await client.from('downtime_shared_workspace').select('revision,payload,updated_at').eq('id','public').maybeSingle();
-    if(error)throw new Error('클라우드 연결에 실패했습니다. 인터넷 연결과 동기화 설정을 확인하세요.');
+    if(error)throw connectionError(error);
     return data;
   }
   async function refreshReader() {
@@ -101,7 +109,7 @@
       panel.innerHTML = '<div><h2>클라우드 자료 사용</h2><p class="sub">공유된 최신 자료를 불러와 분석합니다.</p><p id="sync-status" role="status">연결 준비 중…</p></div><div class="sync-actions"><button id="sync-now" type="button" disabled>클라우드 자료 사용</button><button id="delete-date-data" type="button">날짜 데이터 삭제</button><button id="reset-cloud-data" class="danger" type="button">클라우드 자료 전체 초기화</button></div>';
       $('sync-now').onclick = async () => {
         try { say('클라우드 자료를 불러오는 중…'); const cloud = await readShared(); if (!cloud) { say('등록된 클라우드 자료가 없습니다.'); return; } adapter?.apply(cloud.payload); say('클라우드 자료를 사용합니다.'); }
-        catch { say('자료를 불러오지 못했습니다. 잠시 후 다시 시도하세요.'); }
+        catch(e) { say(e.message||'자료를 반영하지 못했습니다. 기존 화면 자료는 유지됩니다.'); }
       };
     }
     $('sync-now').disabled = true;

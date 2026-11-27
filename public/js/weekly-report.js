@@ -30,7 +30,7 @@
   out+='<section class="report-equipment-causes"><h3>장비별 비가동 사유와 조치</h3><p class="muted">가동표의 비가동 합계와 원본 이력의 시간을 구분합니다. 복수 설비 이력은 균등 배분하며 날짜를 걸친 이력은 원본 전체 시간입니다.</p>';
   for(const machine of machines){
     const records=history.rows.filter(r=>r.equipmentName===machine.name&&r.process===machine.process);
-    out+='<details '+(machines.length<=6?'open':'')+'><summary>'+esc(machine.name)+' · '+C.names[machine.process]+' · 가동표 비가동 '+h(machine.down)+' · 이력 '+records.length+'건</summary>';
+    out+='<details open><summary>'+esc(machine.name)+' · '+C.names[machine.process]+' · 가동표 비가동 '+h(machine.down)+' · 이력 '+records.length+'건</summary>';
     out+=records.length?table(['발생일 / 종료일','비가동 사유','고장부위 · 현상 / 원인','조치내용','이력 비가동(h)'],records.map(r=>[esc(r.start)+(r.end!==r.start?' ~ '+esc(r.end):''),esc(r.codes.map(c=>c+' '+(data.legends?.[r.process]?.[c]||C.codes[r.process][c]||'분류 확인 필요')).join(', ')||'분류 확인 필요'),esc([r.part,r.cause].filter(Boolean).join(' · ')||'기록 없음'),esc(r.action||'기록 없음'),f(r.allocated,2)])):'<p>연결된 원본 이력이 없습니다. 비가동 사유 확인이 필요합니다.</p>';
     out+='</details>';
   }
