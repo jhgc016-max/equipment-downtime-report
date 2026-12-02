@@ -18,3 +18,9 @@ test('process report isolates machine totals and explains recorded causes and ac
  assert.ok(robot.includes('50.0%'));assert.ok(robot.includes('Robot fault'));assert.ok(!robot.includes('NC-ONE'));
  assert.ok(nc.includes('data-report-process="all"'));assert.ok(nc.includes('#dc2626'));assert.ok(!/NaN|Infinity/.test(robot));
 });
+test('monthly report covers full current and previous calendar months including leap year and year rollover',()=>{
+ const data={imported:true,equipment:[{name:'NC',process:'mach'}],history:[],daily:[{date:'2026-10-31',equipment:'NC',process:'mach',plan:10,run:5,down:5},{date:'2026-11-01',equipment:'NC',process:'mach',plan:10,run:9,down:1},{date:'2026-11-30',equipment:'NC',process:'mach',plan:10,run:7,down:3}]};
+ const html=Report.render(data,'2026-11-15',false,'mach','month');assert.ok(html.includes('2026-11-01 ~ 2026-11-30'));assert.ok(html.includes('2026-10-01 ~ 2026-10-31'));assert.ok(html.includes('80.0%'));assert.ok(html.includes('전월 대비 +30.0%p'));assert.ok(html.includes('31일'));assert.ok(!html.includes('undefined'));assert.ok(html.includes('type="month"'));assert.ok(html.includes('月')===false);assert.ok(!html.includes('전주'));assert.ok(html.includes('다음 달'));
+ const jan=Report.render(data,'2027-01-10',false,'all','month');assert.ok(jan.includes('2026-12-01 ~ 2026-12-31'));
+ const leap=Report.render(data,'2028-02-10',false,'all','month');assert.ok(leap.includes('2028-02-01 ~ 2028-02-29'));assert.ok(!/undefined|NaN|Infinity/.test(leap));
+});
