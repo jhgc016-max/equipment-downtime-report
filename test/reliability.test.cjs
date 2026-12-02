@@ -12,3 +12,8 @@ test('annual view removes monthly controls and sums only B fault downtime',()=>{
  assert.ok(html.includes('평균 고장간격'));assert.ok(!html.includes('월별'));assert.ok(!html.includes('id="equipment-start"'));assert.ok(!html.includes('id="equipment-period"'));assert.ok(html.includes('value="2025"'));
  const next=R.render(d,{range:{start:'2025-01-01',end:'2025-12-31'},process:'mach'});assert.ok(next.includes('연간 장비고장 비가동시간</span><strong>—'));
 });
+test('pooled MTBF excludes no-fault and missing-data machines from numerator and denominator together',()=>{
+ const d=make();d.daily=d.daily.filter(r=>r.process==='mach');d.equipment.push({name:'Healthy',process:'mach'});d.daily.push({equipment:'Healthy',process:'mach',date:'2026-11-02',run:900,down:0,plan:900});
+ const a=R.analyze(d,'2026-01-01','2026-12-31');assert.equal(a.mtbf,100);assert.equal(a.run,100);assert.equal(a.mtbfCount,1);assert.equal(a.targetCount,1);assert.equal(a.noFault,1);assert.equal(a.missing,1);assert.equal(a.count,2);assert.equal(a.repair,6);
+ const html=R.render(d,{range:{start:'2026-01-01',end:'2026-12-31'},process:'all'});assert.ok(html.includes('100h'));assert.ok(html.includes('고장 1건'));
+});
