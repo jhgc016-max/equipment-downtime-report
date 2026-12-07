@@ -140,6 +140,14 @@
     } catch { say('동기화 초기화 실패. 공개 프로젝트 URL·키와 인터넷 연결을 확인하세요.'); }
   }
   window.CloudSync = {
+    async refreshAnalysis(){
+      const cloud=await readShared();
+      if(!cloud)throw new Error('등록된 클라우드 자료가 없습니다.');
+      const decoded=window.OperationSync.decode(cloud.payload),errors=window.OperationCore.validate(decoded);
+      if(errors.length)throw new Error('최신 자료를 확인해야 합니다: '+errors.join(' / '));
+      window.OperationSync.apply(cloud.payload);
+      return decoded;
+    },
     async previewWorkspaceReset(){
       if(!client)throw new Error('클라우드 연결 준비 후 다시 시도하세요.');
       const cloud=await readShared();if(!cloud)throw new Error('초기화할 클라우드 자료가 없습니다.');

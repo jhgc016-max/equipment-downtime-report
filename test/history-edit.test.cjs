@@ -17,3 +17,6 @@ test('editing rejects a concurrently changed original or workspace revision',asy
  const changed=setup(false,true);await assert.rejects(changed.window.CloudSync.updateHistory(changed.original,changed.original));assert.equal(changed.written,undefined);
  const conflict=setup(true);await assert.rejects(conflict.window.CloudSync.updateHistory(conflict.original,conflict.original));assert.equal(conflict.applied,undefined);
 });
+test('report refresh reads the latest cloud snapshot and applies it without writing cloud data',async()=>{
+ const ctx=setup();const data=await ctx.window.CloudSync.refreshAnalysis();assert.deepEqual(data.daily,ctx.current.daily);assert.ok(ctx.applied);assert.equal(ctx.written,undefined);
+});
