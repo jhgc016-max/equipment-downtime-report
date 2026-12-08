@@ -42,10 +42,10 @@
   function trend(){
     const trendRange={start:state.month.slice(0,4)+'-01-01',end:state.month.slice(0,4)+'-12-31'},buckets=C.buckets(data,trendRange.start,trendRange.end,state.unit,state.trendProcess);
     let out='<div class="panel-head"><div class="controls"><h3>'+state.month.slice(0,4)+'년 가동·비가동 추이</h3><span class="muted">'+trendRange.start+' ~ '+trendRange.end+'</span>'+'</div><div class="segment" aria-label="추이 단위">'+[['day','일별'],['week','주별'],['month','월별']].map(([u,t])=>'<button data-unit="'+u+'" class="'+(state.unit===u?'selected':'')+'" aria-pressed="'+(state.unit===u)+'">'+t+'</button>').join('')+'</div></div><div class="segment" style="width:fit-content;margin-bottom:14px" aria-label="그래프 분류">'+[['all','종합'],['mach','NC'],['weld','로봇']].map(([p,t])=>'<button data-trend-process="'+p+'" class="'+(state.trendProcess===p?'selected':'')+'" aria-pressed="'+(state.trendProcess===p)+'">'+t+'</button>').join('')+'</div>'+chart(buckets,state.trendProcess==='all'?'전체 종합':C.names[state.trendProcess],true);
-    return out;
+    return '<div class="actions" style="margin-bottom:12px"><button id="print-trend">PDF 한 장 출력</button></div>'+out;
   }
   function equipmentView(){
-    const equips=C.equipment(data,state.range.start,state.range.end);
+    const equips=C.equipment(data,state.range.start,state.range.end).filter(e=>!(e.name.trim()==='호리젠탈'&&!e.hasData));
     return '<div class="panel-head"><h3>설비별 가동 현황</h3><div class="controls">'+dateControls()+'</div></div>'+(!data.imported?'<div class="note">설비별 가동표는 2026년 11월 집계만 제공되었습니다. 기준 월 전체를 조회하면 확인된 값을 표시합니다. 주간·일간 설비 실적은 엑셀 등록 후 조회할 수 있습니다.</div>':'')+Object.keys(C.names).map(p=>'<div class="row"><h3>'+C.names[p]+'</h3><span class="muted">비가동시간 높은 순 · 동률은 설비명순</span></div><div class="equipment-grid">'+equips.filter(e=>e.process===p).sort((a,b)=>(b.down||0)-(a.down||0)||a.name.localeCompare(b.name,'ko',{numeric:true})).map(e=>'<button class="equipment-card" data-equipment="'+esc(e.name)+'" data-process="'+p+'" '+(!e.hasData?'disabled':'')+'><div class="row"><strong>'+esc(e.name)+'</strong><span class="orange">'+(e.hasData?'비가동 '+hours(e.down):'')+'</span></div>'+stack(e.rate)+'<span class="rate">'+pct(e.rate)+'</span><p class="muted">'+(e.hasData?'계획 '+hours(e.plan)+' · 가동 '+hours(e.run)+'<br>주간 '+hours(e.day)+' / 야간 '+hours(e.night):'조회기간 자료 없음')+'</p></button>').join('')+'</div>').join('');
   }
   function legendView(process='all'){return '<aside class="note" aria-label="공정별 비가동 범례 안내">'+Object.keys(C.names).filter(p=>process==='all'||p===process).map(p=>'<div style="margin:5px 0"><strong>'+C.names[p]+' 범례</strong><div class="controls" style="margin-top:7px">'+Object.entries(C.codes[p]).map(([code,label])=>'<span class="badge '+p+'">'+esc(code+' · '+label)+'</span>').join('')+'</div></div>').join('')+'</aside>';}
@@ -114,6 +114,7 @@
     else if(el.dataset.reportUnit){state.reportUnit=el.dataset.reportUnit;render();}
     else if(el.dataset.reportProcess){state.reportProcess=el.dataset.reportProcess;render();}
     else if(el.dataset.reportStep){if(state.reportUnit==='month'){const first=state.reportDate.slice(0,7)+'-01';state.reportDate=Number(el.dataset.reportStep)<0?C.addDays(first,-1).slice(0,7)+'-01':C.addDays(C.monthEnd(first.slice(0,7)),1);}else state.reportDate=C.addDays(state.reportDate,Number(el.dataset.reportStep));render();}
+    else if(el.id==='print-trend'){window.TrendPrint.open(data,{start:state.month.slice(0,4)+'-01-01',end:state.month.slice(0,4)+'-12-31'},state.unit,state.trendProcess);}
     else if(el.id==='refresh-report'){
       if(reportRefreshing)return;reportRefreshing=true;el.disabled=true;el.textContent='최신 자료 불러오는 중…';
       (async()=>{try{await window.CloudSync.refreshAnalysis();await load(true);notify('클라우드 최신 자료로 보고서를 갱신했습니다.');}catch(error){notify(error.message||'보고서를 새로 불러오지 못했습니다. 다시 시도하세요.',true);}finally{reportRefreshing=false;const button=$('refresh-report');if(button){button.disabled=false;button.textContent='↻ 보고서 새로고침';}}})();
