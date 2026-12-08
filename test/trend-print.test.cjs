@@ -7,5 +7,5 @@ test('daily print labels every date and every daily value without Chinese abbrev
  const html=P.build({...data,daily},'2026-11-01','2026-11-30','day','mach');
  assert.equal((html.match(/class="date-label"/g)||[]).length,30);assert.equal((html.match(/class="plan-value"/g)||[]).length,30);assert.equal((html.match(/class="down-value"/g)||[]).length,30);
  for(let i=1;i<=30;i++)assert.ok(html.includes('11-'+String(i).padStart(2,'0')));
- assert.ok(html.includes('계획 101h'));assert.ok(html.includes('비가동 1h'));assert.ok(!/[\u4e00-\u9fff]/u.test(html));
+ assert.ok(html.includes('>101</text>'));assert.ok(html.includes('>1</text>'));assert.ok(html.includes('기준시간 : H'));assert.ok(html.includes('.plan-value{fill:#3b82f6'));assert.ok(html.includes('.down-value{fill:#dc2626'));assert.ok(!html.includes('계획 101h'));assert.ok(!html.includes('비가동 1h'));assert.ok(!/[\u4e00-\u9fff]/u.test(html));
 });
